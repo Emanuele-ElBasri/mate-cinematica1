@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisi Grafico Spazio-Tempo - Corso di Fisica</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg:        #f5f6f8;
+            --surface:   #ffffff;
+            --surface2:  #f0f2f5;
+            --border:    #dde1e9;
+            --border2:   #c8cdd8;
+            --text-1:    #1a1f2e;
+            --text-2:    #4b5368;
+            --text-3:    #8891a8;
+            --accent:    #2563eb;
+            --accent-bg: rgba(37,99,235,0.07);
+            --success:   #16a34a;
+            --success-bg:rgba(22,163,74,0.08);
+            --error:     #dc2626;
+            --error-bg:  rgba(220,38,38,0.08);
+            --highlight: rgba(234,179,8,0.28);
+            --graph-line:#2563eb;
+            --graph-dot: #1d4ed8;
+            --grid:      rgba(37,99,235,0.08);
+            --axis:      #4b5368;
+            --radius:    10px;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            padding: 24px 16px;
+            color: var(--text-1);
+        }
+
+        .container {
+            max-width: 1340px;
+            margin: 0 auto;
+        }
+
+        /* ── HEADER ── */
+        header {
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-inner {
+            display: flex;
+            align-items: baseline;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.85em;
+            font-weight: 600;
+            color: var(--text-1);
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .header-meta {
+            font-size: 0.85em;
+            color: var(--text-3);
+            font-weight: 400;
+            letter-spacing: 0;
+        }
+
+        .header-tag {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 3px 10px;
+            background: var(--accent-bg);
+            color: var(--accent);
+            border-radius: 20px;
+            font-size: 0.78em;
+            font-weight: 500;
+            letter-spacing: 0.03em;
+        }
+
+        /* ── LAYOUT ── */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+            align-items: start;
+        }
+
+        /* ── GRAPH PANEL ── */
+        .graph-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        #graphCanvas {
+            width: 100%;
+            height: 480px;
+            display: block;
+            border-radius: 6px;
+        }
+
+        /* ── QUESTION PANEL ── */
+        .question-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .card-label {
+            font-size: 0.7em;
+            font-weight: 600;
+            color: var(--text-3);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .segment-text {
+            font-size: 1.05em;
+            font-weight: 500;
+            color: var(--text-1);
+        }
+
+        /* ── QUESTION SECTIONS ── */
+        .question-section {
+            border-top: 1px solid var(--border);
+            padding-top: 14px;
+            margin-top: 14px;
+        }
+
+        .question-section:first-child {
+            border-top: none;
+            padding-top: 0;
+            margin-top: 0;
+        }
+
+        .question-number {
+            font-size: 0.72em;
+            font-weight: 600;
+            color: var(--accent);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .question-text {
+            font-size: 0.95em;
+            font-weight: 500;
+            color: var(--text-1);
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        /* ── ANSWER OPTIONS ── */
+        .answer-options {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .answer-btn {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--surface2);
+            border: 1.5px solid var(--border);
+            border-radius: 7px;
+            color: var(--text-1);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.9em;
+            font-weight: 400;
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s, transform 0.1s;
+            text-align: left;
+        }
+
+        .answer-btn:hover:not(:disabled) {
+            border-color: var(--accent);
+            background: var(--accent-bg);
+        }
+
+        .answer-btn.selected {
+            border-color: var(--accent);
+            background: var(--accent-bg);
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .answer-btn.correct {
+            border-color: var(--success);
+            background: var(--success-bg);
+            color: var(--success);
+            font-weight: 500;
+        }
+
+        .answer-btn.incorrect {
+            border-color: var(--error);
+            background: var(--error-bg);
+            color: var(--error);
+        }
+
+        /* ── INPUT ── */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input[type="number"] {
+            flex: 1;
+            padding: 9px 12px;
+            border: 1.5px solid var(--border);
+            border-radius: 7px;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.95em;
+            color: var(--text-1);
+            background: var(--surface2);
+            transition: border-color 0.15s, box-shadow 0.15s;
+            outline: none;
+        }
+
+        input[type="number"]:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+            background: var(--surface);
+        }
+
+        input[type="number"]:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .unit-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.85em;
+            color: var(--text-2);
+            white-space: nowrap;
+            min-width: 36px;
+        }
+
+        /* ── BUTTONS ── */
+        .btn {
+            width: 100%;
+            padding: 11px 16px;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.9em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 1px 3px rgba(37,99,235,0.3);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #1d4ed8;
+            box-shadow: 0 3px 8px rgba(37,99,235,0.35);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--surface2);
+            color: var(--text-2);
+            border: 1.5px solid var(--border);
+            margin-top: 8px;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--surface);
+            border-color: var(--border2);
+            color: var(--text-1);
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* ── MESSAGE ── */
+        .message {
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 0.88em;
+            font-weight: 500;
+            display: none;
+            line-height: 1.5;
+        }
+
+        .message.success {
+            background: var(--success-bg);
+            border: 1px solid rgba(22,163,74,0.25);
+            color: var(--success);
+        }
+
+        .message.error {
+            background: var(--error-bg);
+            border: 1px solid rgba(220,38,38,0.25);
+            color: var(--error);
+        }
+
+        /* ── SUMMARY TABLE ── */
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.87em;
+            display: none;
+        }
+
+        .summary-table th,
+        .summary-table td {
+            padding: 9px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .summary-table th {
+            font-weight: 600;
+            color: var(--text-2);
+            font-size: 0.85em;
+            background: var(--surface2);
+        }
+
+        .summary-table td {
+            color: var(--text-1);
+            font-family: 'DM Mono', monospace;
+        }
+
+        .summary-table tr:last-child td,
+        .summary-table tr:last-child th {
+            border-bottom: none;
+        }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.4em; }
+            .graph-section { padding: 12px; }
+            #graphCanvas { height: 340px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-inner">
+                <h1>Analisi Grafico Spazio-Tempo</h1>
+                <span class="header-meta">prof. El Basri</span>
+            </div>
+            <span class="header-tag">Esercizio interattivo · Cinematica</span>
+        </header>
+
+        <div class="main-content">
+            <div class="graph-section">
+                <canvas id="graphCanvas"></canvas>
+            </div>
+
+            <div class="question-panel">
+
+                <div class="card">
+                    <div class="card-label">Tratto in esame</div>
+                    <div class="segment-text" id="segmentInfo">Caricamento…</div>
+                </div>
+
+                <div class="card" id="questionsCard">
+                    <div id="questionsContainer"></div>
+
+                    <div style="margin-top:16px; display:flex; flex-direction:column; gap:0;">
+                        <button class="btn btn-primary" id="checkBtn">Verifica risposte</button>
+                        <button class="btn btn-secondary" id="newBtn">↻ Nuovo esercizio</button>
+                    </div>
+
+                    <div class="message" id="message"></div>
+                </div>
+
+                <div class="card" id="summaryCard" style="display:none; padding:0; overflow:hidden;">
+                    <table class="summary-table" id="summaryTable">
+                        <thead>
+                            <tr>
+                                <th>Informazione</th>
+                                <th>Valore</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Cosa avviene?</td>
+                                <td id="summaryAction"></td>
+                            </tr>
+                            <tr>
+                                <td>Tempo impiegato</td>
+                                <td id="summaryTime"></td>
+                            </tr>
+                            <tr>
+                                <td>Spostamento</td>
+                                <td id="summaryDisplacement"></td>
+                            </tr>
+                            <tr>
+                                <td>Velocità</td>
+                                <td id="summaryVelocity"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let currentGraph = null;
+        let currentSegment = null;
+        let currentQuestions = [];
+        let userAnswers = {};
+
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            if (currentGraph) drawGraph();
+        }
+
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        let gridStepT = 1;
+        let gridStepS = 1;
+
+        function generateRandomGraph() {
+            const numSegments = Math.floor(Math.random() * 3) + 4;
+
+            gridStepT = [1, 2][Math.floor(Math.random() * 2)];
+            gridStepS = [1, 2, 5, 10][Math.floor(Math.random() * 4)];
+
+            const labels = 'ABCDEFGH';
+
+            function snapToGrid(value, step) {
+                const numHalfSteps = Math.floor(Math.random() * 10) + 1;
+                return numHalfSteps * (step / 2);
+            }
+
+            const startSpace = Math.random() < 0.3 ? snapToGrid(0, gridStepS) : 0;
+            const points = [{t: 0, s: startSpace, label: 'A'}];
+
+            let currentTime = 0;
+            let currentSpace = startSpace;
+
+            for (let i = 0; i < numSegments; i++) {
+                const numHalfStepsT = Math.floor(Math.random() * 5) + 1;
+                currentTime += numHalfStepsT * (gridStepT / 2);
+
+                const action = Math.random();
+                if (action < 0.4) {
+                    const numHalfStepsS = Math.floor(Math.random() * 8) + 2;
+                    currentSpace += numHalfStepsS * (gridStepS / 2);
+                } else if (action < 0.7) {
+                    if (currentSpace > gridStepS) {
+                        const maxHalfStepsBack = Math.floor(currentSpace / (gridStepS / 2));
+                        const numHalfStepsBack = Math.floor(Math.random() * Math.min(maxHalfStepsBack, 8)) + 1;
+                        currentSpace -= numHalfStepsBack * (gridStepS / 2);
+                    }
+                }
+
+                currentSpace = Math.max(0, currentSpace);
+
+                points.push({
+                    t: currentTime,
+                    s: currentSpace,
+                    label: labels[i + 1]
+                });
+            }
+
+            return points;
+        }
+
+        function drawGraph(highlightSegment = null) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const padding = 56;
+            const graphWidth  = canvas.width  - 2 * padding;
+            const graphHeight = canvas.height - 2 * padding;
+
+            const maxT = Math.max(...currentGraph.map(p => p.t)) * 1.1;
+            const maxS = Math.max(...currentGraph.map(p => p.s)) * 1.1;
+
+            function toX(t) { return padding + (t / maxT) * graphWidth; }
+            function toY(s) { return canvas.height - padding - (s / maxS) * graphHeight; }
+
+            // Background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Grid lines
+            const stepT = gridStepT;
+            const stepS = gridStepS;
+
+            ctx.strokeStyle = 'rgba(37,99,235,0.28)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 4]);
+
+            for (let t = stepT; t < maxT; t += stepT) {
+                const x = toX(t);
+                ctx.beginPath();
+                ctx.moveTo(x, canvas.height - padding);
+                ctx.lineTo(x, padding);
+                ctx.stroke();
+            }
+
+            for (let s = stepS; s < maxS; s += stepS) {
+                const y = toY(s);
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(canvas.width - padding, y);
+                ctx.stroke();
+            }
+
+            ctx.setLineDash([]);
+
+            // Axes
+            ctx.strokeStyle = '#4b5368';
+            ctx.lineWidth = 2;
+
+            // X axis
+            ctx.beginPath();
+            ctx.moveTo(padding, canvas.height - padding);
+            ctx.lineTo(canvas.width - padding + 12, canvas.height - padding);
+            ctx.stroke();
+
+            // X arrowhead
+            ctx.beginPath();
+            ctx.moveTo(canvas.width - padding + 12, canvas.height - padding);
+            ctx.lineTo(canvas.width - padding + 4, canvas.height - padding - 5);
+            ctx.lineTo(canvas.width - padding + 4, canvas.height - padding + 5);
+            ctx.closePath();
+            ctx.fillStyle = '#4b5368';
+            ctx.fill();
+
+            // Y axis
+            ctx.beginPath();
+            ctx.moveTo(padding, canvas.height - padding);
+            ctx.lineTo(padding, padding - 12);
+            ctx.stroke();
+
+            // Y arrowhead
+            ctx.beginPath();
+            ctx.moveTo(padding, padding - 12);
+            ctx.lineTo(padding - 5, padding - 4);
+            ctx.lineTo(padding + 5, padding - 4);
+            ctx.closePath();
+            ctx.fill();
+
+            // Axis labels
+            ctx.fillStyle = '#4b5368';
+            ctx.font = '500 13px DM Sans, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('tempo [h]', canvas.width - padding - 10, canvas.height - padding + 36);
+
+            ctx.save();
+            ctx.translate(padding - 38, (canvas.height) / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('spazio [km]', 0, 0);
+            ctx.restore();
+
+            // Tick marks & labels X
+            ctx.strokeStyle = '#4b5368';
+            ctx.lineWidth = 1.5;
+            ctx.fillStyle = '#8891a8';
+            ctx.font = '400 11px DM Mono, monospace';
+            ctx.textAlign = 'center';
+
+            for (let t = stepT; t < maxT; t += stepT) {
+                const x = toX(t);
+                ctx.beginPath();
+                ctx.moveTo(x, canvas.height - padding);
+                ctx.lineTo(x, canvas.height - padding + 6);
+                ctx.stroke();
+                const lbl = Number.isInteger(t) ? t.toString() : t.toFixed(1);
+                ctx.fillText(lbl, x, canvas.height - padding + 20);
+            }
+
+            // Tick marks & labels Y
+            ctx.textAlign = 'right';
+            for (let s = stepS; s < maxS; s += stepS) {
+                const y = toY(s);
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(padding - 6, y);
+                ctx.stroke();
+                const lbl = Number.isInteger(s) ? s.toString() : s.toFixed(1);
+                ctx.fillText(lbl, padding - 10, y + 4);
+            }
+
+            // Highlight segment
+            if (highlightSegment !== null && highlightSegment < currentGraph.length - 1) {
+                const p1 = currentGraph[highlightSegment];
+                const p2 = currentGraph[highlightSegment + 1];
+                ctx.strokeStyle = 'rgba(234,179,8,0.55)';
+                ctx.lineWidth = 14;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(toX(p1.t), toY(p1.s));
+                ctx.lineTo(toX(p2.t), toY(p2.s));
+                ctx.stroke();
+                ctx.lineCap = 'butt';
+            }
+
+            // Graph line
+            ctx.strokeStyle = '#2563eb';
+            ctx.lineWidth = 2.5;
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            currentGraph.forEach((point, i) => {
+                const x = toX(point.t);
+                const y = toY(point.s);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+
+            // Points and labels
+            currentGraph.forEach((point, index) => {
+                const x = toX(point.t);
+                const y = toY(point.s);
+
+                // Dot shadow
+                ctx.fillStyle = 'rgba(37,99,235,0.12)';
+                ctx.beginPath();
+                ctx.arc(x, y + 1, 9, 0, 2 * Math.PI);
+                ctx.fill();
+
+                // Dot
+                ctx.fillStyle = '#1d4ed8';
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(x, y, 7, 0, 2 * Math.PI);
+                ctx.fill();
+                ctx.stroke();
+
+                // Label
+                ctx.fillStyle = '#1a1f2e';
+                ctx.font = '600 14px DM Sans, sans-serif';
+
+                if (index === 0) {
+                    ctx.textAlign = 'right';
+                    ctx.fillText(point.label, x - 12, y + 22);
+                } else {
+                    ctx.textAlign = 'center';
+                    ctx.fillText(point.label, x, y - 16);
+                }
+            });
+        }
+
+        function getSegmentInfo(segmentIdx) {
+            const p1 = currentGraph[segmentIdx];
+            const p2 = currentGraph[segmentIdx + 1];
+
+            const deltaT = p2.t - p1.t;
+            const deltaS = p2.s - p1.s;
+            const velocity = Math.abs(deltaS / deltaT);
+
+            let action;
+            if (Math.abs(deltaS) < 0.1) {
+                action = 'sta fermo';
+            } else if (deltaS > 0) {
+                action = 'si allontana';
+            } else {
+                action = 'torna indietro';
+            }
+
+            return { action, time: deltaT, displacement: Math.abs(deltaS), velocity, deltaS };
+        }
+
+        function generateQuestions() {
+            const allQuestionTypes = [
+                { type: 'action',      text: 'Cosa avviene in questo tratto?',                  options: ['si allontana', 'sta fermo', 'torna indietro'] },
+                { type: 'time',        text: 'Quanto tempo impiega?',        inputType: 'number', unit: 'h' },
+                { type: 'displacement',text: 'Di quanto si sposta (valore assoluto)?', inputType: 'number', unit: 'km' },
+                { type: 'velocity',    text: 'A che velocità viaggia (valore assoluto)?', inputType: 'number', unit: 'km/h' }
+            ];
+
+            const shuffled = allQuestionTypes.sort(() => Math.random() - 0.5);
+            currentQuestions = shuffled.slice(0, 2);
+            userAnswers = {};
+
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = '';
+
+            currentQuestions.forEach((q, idx) => {
+                const section = document.createElement('div');
+                section.className = 'question-section';
+
+                const num = document.createElement('div');
+                num.className = 'question-number';
+                num.textContent = `Domanda ${idx + 1}`;
+                section.appendChild(num);
+
+                const questionText = document.createElement('div');
+                questionText.className = 'question-text';
+                questionText.textContent = q.text;
+                section.appendChild(questionText);
+
+                if (q.options) {
+                    const optionsDiv = document.createElement('div');
+                    optionsDiv.className = 'answer-options';
+
+                    q.options.forEach(option => {
+                        const btn = document.createElement('button');
+                        btn.className = 'answer-btn';
+                        btn.textContent = option;
+                        btn.onclick = () => {
+                            optionsDiv.querySelectorAll('.answer-btn').forEach(b => b.classList.remove('selected'));
+                            btn.classList.add('selected');
+                            userAnswers[q.type] = option;
+                        };
+                        optionsDiv.appendChild(btn);
+                    });
+
+                    section.appendChild(optionsDiv);
+                } else {
+                    const inputGroup = document.createElement('div');
+                    inputGroup.className = 'input-group';
+
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.step = '0.1';
+                    input.placeholder = '0.0';
+                    input.id = `input-${q.type}`;
+                    input.onchange = () => { userAnswers[q.type] = parseFloat(input.value); };
+
+                    const unit = document.createElement('span');
+                    unit.className = 'unit-label';
+                    unit.textContent = q.unit;
+
+                    inputGroup.appendChild(input);
+                    inputGroup.appendChild(unit);
+                    section.appendChild(inputGroup);
+                }
+
+                container.appendChild(section);
+            });
+        }
+
+        function checkAnswers() {
+            const info = getSegmentInfo(currentSegment);
+            let allCorrect = true;
+
+            currentQuestions.forEach(q => {
+                const userAnswer = userAnswers[q.type];
+                let isCorrect = false;
+
+                if (q.type === 'action') {
+                    isCorrect = userAnswer === info.action;
+                    const buttons = document.querySelectorAll('.answer-btn');
+                    buttons.forEach(btn => {
+                        btn.disabled = true;
+                        if (btn.textContent === info.action) {
+                            btn.classList.add('correct');
+                        } else if (btn.classList.contains('selected')) {
+                            btn.classList.add('incorrect');
+                        }
+                    });
+                } else {
+                    let correctValue;
+                    if (q.type === 'time')         correctValue = info.time;
+                    else if (q.type === 'displacement') correctValue = info.displacement;
+                    else if (q.type === 'velocity')     correctValue = info.velocity;
+
+                    isCorrect = Math.abs(userAnswer - correctValue) < 0.3;
+
+                    const input = document.getElementById(`input-${q.type}`);
+                    input.disabled = true;
+                    input.style.borderColor = isCorrect ? 'var(--success)' : 'var(--error)';
+                    input.style.background   = isCorrect ? 'var(--success-bg)' : 'var(--error-bg)';
+                }
+
+                if (!isCorrect) allCorrect = false;
+            });
+
+            const message = document.getElementById('message');
+            if (allCorrect) {
+                message.textContent = '✓ Ottimo! Tutte le risposte sono corrette.';
+                message.className = 'message success';
+            } else {
+                message.textContent = '✗ Alcune risposte non sono corrette. Controlla i valori.';
+                message.className = 'message error';
+            }
+            message.style.display = 'block';
+
+            showSummary(info);
+            drawGraph(currentSegment);
+            document.getElementById('checkBtn').disabled = true;
+        }
+
+        function showSummary(info) {
+            document.getElementById('summaryAction').textContent       = info.action;
+            document.getElementById('summaryTime').textContent         = info.time.toFixed(2) + ' h';
+            document.getElementById('summaryDisplacement').textContent = info.displacement.toFixed(2) + ' km';
+            document.getElementById('summaryVelocity').textContent     = info.velocity.toFixed(2) + ' km/h';
+
+            document.getElementById('summaryTable').style.display = 'table';
+            document.getElementById('summaryCard').style.display  = 'block';
+        }
+
+        function newExercise() {
+            currentGraph   = generateRandomGraph();
+            currentSegment = Math.floor(Math.random() * (currentGraph.length - 1));
+
+            const p1 = currentGraph[currentSegment];
+            const p2 = currentGraph[currentSegment + 1];
+
+            document.getElementById('segmentInfo').textContent =
+                `Dal punto ${p1.label} al punto ${p2.label}`;
+
+            generateQuestions();
+            drawGraph(currentSegment);
+
+            document.getElementById('message').style.display = 'none';
+            document.getElementById('summaryTable').style.display = 'none';
+            document.getElementById('summaryCard').style.display  = 'none';
+            document.getElementById('checkBtn').disabled = false;
+        }
+
+        document.getElementById('checkBtn').addEventListener('click', checkAnswers);
+        document.getElementById('newBtn').addEventListener('click', newExercise);
+
+        newExercise();
+    </script>
+</body>
+</html>
